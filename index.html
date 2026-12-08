@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qraft — QR &amp; barcode studio</title>
+<meta name="description" content="Qraft generates styled QR codes and barcodes in the browser. Nothing leaves your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2f1ed'/%3E%3Crect x='6' y='6' width='8' height='8' fill='%230a0a0a'/%3E%3Crect x='18' y='6' width='8' height='8' fill='%230a0a0a'/%3E%3Crect x='6' y='18' width='8' height='8' fill='%230a0a0a'/%3E%3Crect x='18' y='18' width='4' height='4' fill='%23ff3d00'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f2f1ed;
+    --paper-2:#e9e8e2;
+    --ink:#0a0a0a;
+    --ink-soft:#5c5b56;
+    --line:#0a0a0a;
+    --accent:#ff3d00;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;
+    background-image:linear-gradient(var(--paper-2) 1px,transparent 1px);
+    background-size:100% 72px;background-position:0 -1px;
+  }
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px 72px}
+  header.top{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+    padding:32px 0 20px;border-bottom:2px solid var(--line);
+  }
+  .brand{display:flex;align-items:baseline;gap:12px}
+  .brand h1{
+    font-size:34px;line-height:1;margin:0;letter-spacing:-.03em;font-weight:800;
+    text-transform:uppercase;
+  }
+  .brand .dot{width:12px;height:12px;background:var(--accent);display:block;margin-bottom:4px}
+  .brand p{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .top .meta{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);text-align:right}
+  .tabs{display:flex;gap:0;border-bottom:2px solid var(--line);margin-bottom:0}
+  .tab{
+    appearance:none;background:none;border:0;border-bottom:4px solid transparent;
+    font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    padding:16px 4px 12px;margin-right:28px;color:var(--ink-soft);cursor:pointer;
+  }
+  .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:0}
+  .panel{padding:28px 28px 32px;border-right:1px solid var(--paper-2)}
+  .panel:last-child{border-right:0}
+  .stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:36px 28px;min-height:460px}
+  fieldset{border:0;padding:0;margin:0 0 22px}
+  label.field{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:7px}
+  textarea,input[type=text],select{
+    width:100%;font-family:var(--mono);font-size:13px;color:var(--ink);
+    background:#fff;border:1.5px solid var(--line);border-radius:0;padding:11px 12px;
+    outline:none;resize:vertical;
+  }
+  textarea:focus,input[type=text]:focus,select:focus{box-shadow:3px 3px 0 var(--accent)}
+  .chips{display:flex;gap:6px;margin:10px 0 0;flex-wrap:wrap}
+  .chip{
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+    background:none;border:1.5px solid var(--line);padding:5px 9px;cursor:pointer;color:var(--ink);
+  }
+  .chip:hover{background:var(--ink);color:var(--paper)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  input[type=range]{width:100%;accent-color:var(--ink);margin:6px 0 0}
+  .val{font-family:var(--mono);font-size:11px;color:var(--ink);float:right;letter-spacing:.05em}
+  .swatch-row{display:flex;align-items:center;gap:10px}
+  input[type=color]{
+    width:44px;height:34px;padding:0;border:1.5px solid var(--line);background:#fff;cursor:pointer;
+  }
+  .hex{font-family:var(--mono);font-size:12px;text-transform:uppercase}
+  .actions{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+  button.primary,button.ghost{
+    font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    padding:14px 16px;cursor:pointer;border:1.5px solid var(--line);background:var(--ink);color:var(--paper);
+  }
+  button.primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.ghost{background:none;color:var(--ink)}
+  button.ghost:hover{background:var(--ink);color:var(--paper)}
+  .preview-box{
+    background:#fff;border:1.5px solid var(--line);padding:18px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:6px 6px 0 var(--ink);max-width:100%;
+  }
+  #qrStage svg,#qrStage canvas{display:block;max-width:100%;height:auto}
+  #bcStage svg{display:block;max-width:100%;height:auto}
+  .facts{
+    display:flex;gap:22px;flex-wrap:wrap;justify-content:center;
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);
+  }
+  .facts b{color:var(--ink);font-weight:600}
+  .note{font-family:var(--mono);font-size:11px;color:var(--ink-soft);line-height:1.6;max-width:44ch;text-align:center}
+  .hidden{display:none !important}
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:11px;
+    letter-spacing:.12em;text-transform:uppercase;padding:11px 16px;opacity:0;
+    transition:opacity .18s ease,transform .18s ease;pointer-events:none;z-index:20;
+  }
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer.foot{
+    margin-top:56px;padding-top:18px;border-top:1px solid var(--paper-2);
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);
+  }
+  footer.foot a{text-decoration:none;border-bottom:1px solid currentColor}
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .panel{border-right:0;border-bottom:1px solid var(--paper-2);padding:24px 0 28px}
+    .stage{padding:28px 0;min-height:0}
+    header.top{flex-direction:column;align-items:flex-start;gap:10px}
+    .brand h1{font-size:26px}
+    .top .meta{text-align:left}
+    .wrap{padding:0 18px 56px}
+    .row-3{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>Qraft</h1>
+        <p>QR &amp; barcode studio</p>
+      </div>
+    </div>
+    <div class="meta">Runs offline · nothing uploaded</div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Code type">
+    <button class="tab" role="tab" id="tab-qr" aria-controls="pane-qr" aria-selected="true" data-pane="qr">QR code</button>
+    <button class="tab" role="tab" id="tab-bc" aria-controls="pane-bc" aria-selected="false" data-pane="bc">Barcode</button>
+  </div>
+
+  <section class="grid" id="pane-qr" role="tabpanel" aria-labelledby="tab-qr">
+    <div class="panel">
+      <fieldset>
+        <label class="field" for="qrText">Content</label>
+        <textarea id="qrText" rows="3" spellcheck="false" placeholder="https://example.com">https://boyka-dev.pages.dev</textarea>
+        <div class="chips">
+          <button class="chip" data-preset="link">Link</button>
+          <button class="chip" data-preset="wifi">Wi-Fi</button>
+          <button class="chip" data-preset="text">Plain text</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <label class="field">Size <span class="val" id="sizeVal">512 px</span></label>
+        <input type="range" id="qrSize" min="256" max="1024" step="64" value="512">
+      </fieldset>
+
+      <fieldset class="row">
+        <div>
+          <label class="field" for="qrEc">Error correction</label>
+          <select id="qrEc">
+            <option value="L">L — 7%</option>
+            <option value="M" selected>M — 15%</option>
+            <option value="Q">Q — 25%</option>
+            <option value="H">H — 30%</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="qrMargin">Quiet zone</label>
+          <select id="qrMargin">
+            <option value="0">0 modules</option>
+            <option value="2">2 modules</option>
+            <option value="4" selected>4 modules</option>
+            <option value="6">6 modules</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="row">
+        <div>
+          <label class="field">Foreground</label>
+          <div class="swatch-row">
+            <input type="color" id="qrFg" value="#0a0a0a">
+            <span class="hex" id="qrFgHex">#0A0A0A</span>
+          </div>
+        </div>
+        <div>
+          <label class="field">Background</label>
+          <div class="swatch-row">
+            <input type="color" id="qrBg" value="#ffffff">
+            <span class="hex" id="qrBgHex">#FFFFFF</span>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button class="primary" id="qrPng">Download PNG</button>
+        <button class="ghost" id="qrSvg">Download SVG</button>
+        <button class="ghost" id="qrCopy">Copy content</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="preview-box" id="qrStage"></div>
+      <div class="facts">
+        <span>Version <b id="qrVersion">—</b></span>
+        <span>Grid <b id="qrModules">—</b></span>
+        <span>Mode <b id="qrMode">—</b></span>
+        <span>Payload <b id="qrBytes">—</b></span>
+      </div>
+      <p class="note" id="qrNote">Generated in your browser with a built-in QR encoder.</p>
+    </div>
+  </section>
+
+  <section class="grid hidden" id="pane-bc" role="tabpanel" aria-labelledby="tab-bc">
+    <div class="panel">
+      <fieldset>
+        <label class="field" for="bcText">Value</label>
+        <input type="text" id="bcText" value="BOYKA-2026-0001" spellcheck="false">
+      </fieldset>
+      <fieldset class="row">
+        <div>
+          <label class="field" for="bcFormat">Format</label>
+          <select id="bcFormat">
+            <option value="CODE128" selected>Code 128</option>
+            <option value="CODE39">Code 39</option>
+            <option value="EAN13">EAN-13</option>
+            <option value="UPC">UPC-A</option>
+            <option value="ITF14">ITF-14</option>
+            <option value="MSI">MSI</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="bcShowText">Caption</label>
+          <select id="bcShowText">
+            <option value="1" selected>Show value</option>
+            <option value="0">Hide value</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset class="row">
+        <div>
+          <label class="field">Bar width <span class="val" id="bcWidthVal">2</span></label>
+          <input type="range" id="bcWidth" min="1" max="5" step="1" value="2">
+        </div>
+        <div>
+          <label class="field">Height <span class="val" id="bcHeightVal">110</span></label>
+          <input type="range" id="bcHeight" min="60" max="220" step="10" value="110">
+        </div>
+      </fieldset>
+      <fieldset class="row">
+        <div>
+          <label class="field">Bars</label>
+          <div class="swatch-row">
+            <input type="color" id="bcFg" value="#0a0a0a">
+            <span class="hex" id="bcFgHex">#0A0A0A</span>
+          </div>
+        </div>
+        <div>
+          <label class="field">Background</label>
+          <div class="swatch-row">
+            <input type="color" id="bcBg" value="#ffffff">
+            <span class="hex" id="bcBgHex">#FFFFFF</span>
+          </div>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="primary" id="bcPng">Download PNG</button>
+        <button class="ghost" id="bcSvg">Download SVG</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="preview-box" id="bcStage"></div>
+      <div class="facts">
+        <span>Format <b id="bcFmtOut">CODE128</b></span>
+        <span>Length <b id="bcLen">—</b></span>
+        <span>Status <b id="bcStatus">ok</b></span>
+      </div>
+      <p class="note">EAN-13, UPC-A and ITF-14 need the exact digit count; Qraft reports what is wrong instead of drawing a broken code.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Qraft · built by <a href="https://boyka-dev.pages.dev">BOYKA</a></span>
+    <span>No accounts, no tracking, no server</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/JsBarcode.all.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- helpers ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var toastEl = $("toast"), toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, 1900);
+  }
+  function utf8Bytes(str) {
+    var out = [], i, c;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < str.length) {
+        var c2 = str.charCodeAt(i + 1);
+        var cp = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
+        out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+        i++;
+      } else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    return out;
+  }
+  if (window.qrcode) { qrcode.stringToBytes = utf8Bytes; }
+
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  /* ---------- tabs ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        $(t.dataset.pane === "qr" ? "pane-qr" : "pane-bc").classList.toggle("hidden", !on);
+      });
+      if (tab.dataset.pane === "qr") renderQR(); else renderBarcode();
+    });
+  });
+
+  /* ---------- QR ---------- */
+  var qrState = { grid: null, count: 0, margin: 4, version: 0, mode: "byte" };
+
+  function buildQR() {
+    var text = $("qrText").value;
+    if (!text) { return null; }
+    var ec = $("qrEc").value;
+    var qr = qrcode(0, ec);
+    qr.addData(text);
+    qr.make();
+    return qr;
+  }
+
+  function qrSvgMarkup(qr, margin, fg, bg) {
+    var count = qr.getModuleCount();
+    var total = count + margin * 2;
+    var d = "";
+    for (var r = 0; r < count; r++) {
+      for (var c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) d += "M" + (c + margin) + " " + (r + margin) + "h1v1h-1z";
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + " " + total +
+      '" width="' + total * 8 + '" height="' + total * 8 + '" shape-rendering="crispEdges">' +
+      '<rect width="' + total + '" height="' + total + '" fill="' + bg + '"/>' +
+      '<path d="' + d + '" fill="' + fg + '"/></svg>';
+  }
+
+  function renderQR() {
+    var stage = $("qrStage");
+    var text = $("qrText").value;
+    if (!text) {
+      stage.innerHTML = '<span class="note">Type something to encode.</span>';
+      $("qrVersion").textContent = "—"; $("qrModules").textContent = "—";
+      $("qrMode").textContent = "—"; $("qrBytes").textContent = "—";
+      qrState.grid = null;
+      return;
+    }
+    var qr;
+    try { qr = buildQR(); }
+    catch (e) {
+      stage.innerHTML = '<span class="note">Too much data for one QR code. Shorten the content or lower error correction.</span>';
+      $("qrNote").textContent = "The encoder refused this payload.";
+      qrState.grid = null;
+      return;
+    }
+    var margin = parseInt($("qrMargin").value, 10);
+    var fg = $("qrFg").value, bg = $("qrBg").value;
+    var count = qr.getModuleCount();
+    qrState.grid = qr; qrState.count = count; qrState.margin = margin;
+    qrState.version = Math.round((count - 17) / 4);
+    stage.innerHTML = qrSvgMarkup(qr, margin, fg, bg);
+    var svg = stage.querySelector("svg");
+    var box = Math.min(360, stage.clientWidth || 360);
+    svg.removeAttribute("width"); svg.removeAttribute("height");
+    svg.style.width = box + "px"; svg.style.height = "auto";
+    $("qrVersion").textContent = qrState.version;
+    $("qrModules").textContent = count + "×" + count;
+    $("qrMode").textContent = "byte";
+    $("qrBytes").textContent = utf8Bytes(text).length + " B";
+    $("qrNote").textContent = "Generated in your browser with a built-in QR encoder.";
+  }
+
+  function qrToCanvas(size) {
+    var qr = qrState.grid;
+    if (!qr) return null;
+    var count = qrState.count, margin = qrState.margin, total = count + margin * 2;
+    var canvas = document.createElement("canvas");
+    canvas.width = size; canvas.height = size;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = $("qrBg").value;
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = $("qrFg").value;
+    var cell = size / total;
+    for (var r = 0; r < count; r++) {
+      for (var c = 0; c < count; c++) {
+        if (!qr.isDark(r, c)) continue;
+        var x = Math.floor((c + margin) * cell);
+        var y = Math.floor((r + margin) * cell);
+        var w = Math.floor((c + margin + 1) * cell) - x;
+        var h = Math.floor((r + margin + 1) * cell) - y;
+        ctx.fillRect(x, y, w, h);
+      }
+    }
+    return canvas;
+  }
+
+  ["qrText", "qrEc", "qrMargin", "qrFg", "qrBg"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      if (id === "qrFg") $("qrFgHex").textContent = $("qrFg").value.toUpperCase();
+      if (id === "qrBg") $("qrBgHex").textContent = $("qrBg").value.toUpperCase();
+      renderQR();
+    });
+  });
+  $("qrSize").addEventListener("input", function () {
+    $("sizeVal").textContent = this.value + " px";
+  });
+  $("qrPng").addEventListener("click", function () {
+    if (!qrState.grid) { renderQR(); }
+    var canvas = qrToCanvas(parseInt($("qrSize").value, 10));
+    if (!canvas) { toast("Nothing to export"); return; }
+    canvas.toBlob(function (blob) { downloadBlob(blob, "qraft-qr.png"); toast("PNG saved"); }, "image/png");
+  });
+  $("qrSvg").addEventListener("click", function () {
+    if (!qrState.grid) { renderQR(); }
+    if (!qrState.grid) { toast("Nothing to export"); return; }
+    var markup = qrSvgMarkup(qrState.grid, qrState.margin, $("qrFg").value, $("qrBg").value);
+    downloadBlob(new Blob([markup], { type: "image/svg+xml" }), "qraft-qr.svg");
+    toast("SVG saved");
+  });
+  $("qrCopy").addEventListener("click", function () {
+    var text = $("qrText").value;
+    if (!text) { toast("Nothing to copy"); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast("Copied"); }, function () { toast("Copy blocked"); });
+    } else { toast("Copy blocked"); }
+  });
+
+  document.querySelectorAll(".chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var p = chip.dataset.preset;
+      if (p === "link") $("qrText").value = "https://boyka-dev.pages.dev";
+      if (p === "wifi") $("qrText").value = "WIFI:T:WPA;S:MyNetwork;P:password123;;";
+      if (p === "text") $("qrText").value = "Hello from Qraft";
+      renderQR();
+    });
+  });
+
+  /* ---------- Barcode ---------- */
+  var bcStatusOk = true;
+
+  function renderBarcode() {
+    var stage = $("bcStage");
+    var value = $("bcText").value;
+    var format = $("bcFormat").value;
+    stage.innerHTML = '<svg id="bcSvgEl"></svg>';
+    var el = document.getElementById("bcSvgEl");
+    $("bcLen").textContent = value.length;
+    $("bcFmtOut").textContent = format;
+    if (!value) {
+      stage.innerHTML = '<span class="note">Type a value to encode.</span>';
+      $("bcStatus").textContent = "empty"; bcStatusOk = false; return;
+    }
+    try {
+      JsBarcode(el, value, {
+        format: format,
+        width: parseInt($("bcWidth").value, 10),
+        height: parseInt($("bcHeight").value, 10),
+        displayValue: $("bcShowText").value === "1",
+        lineColor: $("bcFg").value,
+        background: $("bcBg").value,
+        margin: 12,
+        font: "monospace",
+        fontSize: 14,
+        textMargin: 4
+      });
+      $("bcStatus").textContent = "ok";
+      bcStatusOk = true;
+      var svg = stage.querySelector("svg");
+      if (svg) { svg.style.maxWidth = "100%"; svg.style.height = "auto"; }
+    } catch (e) {
+      $("bcStatus").textContent = "invalid input";
+      bcStatusOk = false;
+      stage.innerHTML = '<span class="note">' + escapeHtml(String(e && e.message ? e.message : e)) + "</span>";
+    }
+  }
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, function (m) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+    });
+  }
+
+  ["bcText", "bcFormat", "bcShowText", "bcFg", "bcBg"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      if (id === "bcFg") $("bcFgHex").textContent = $("bcFg").value.toUpperCase();
+      if (id === "bcBg") $("bcBgHex").textContent = $("bcBg").value.toUpperCase();
+      renderBarcode();
+    });
+  });
+  $("bcWidth").addEventListener("input", function () {
+    $("bcWidthVal").textContent = this.value; renderBarcode();
+  });
+  $("bcHeight").addEventListener("input", function () {
+    $("bcHeightVal").textContent = this.value; renderBarcode();
+  });
+
+  function barcodeSvgString() {
+    var svg = $("bcStage").querySelector("svg");
+    if (!svg) return null;
+    var clone = svg.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    if (!clone.getAttribute("width") && svg.getBBox) {
+      var bb = svg.getBBox();
+      clone.setAttribute("width", Math.ceil(bb.width + 24));
+      clone.setAttribute("height", Math.ceil(bb.height + 24));
+    }
+    return new XMLSerializer().serializeToString(clone);
+  }
+
+  $("bcSvg").addEventListener("click", function () {
+    var markup = barcodeSvgString();
+    if (!markup) { toast("Nothing to export"); return; }
+    downloadBlob(new Blob([markup], { type: "image/svg+xml" }), "qraft-barcode.svg");
+    toast("SVG saved");
+  });
+
+  $("bcPng").addEventListener("click", function () {
+    var markup = barcodeSvgString();
+    if (!markup) { toast("Nothing to export"); return; }
+    var svg = $("bcStage").querySelector("svg");
+    var bb = svg.getBBox();
+    var w = Math.ceil(bb.width + 24), h = Math.ceil(bb.height + 24);
+    var scale = 3;
+    var img = new Image();
+    var blob = new Blob([markup], { type: "image/svg+xml" });
+    var url = URL.createObjectURL(blob);
+    img.onload = function () {
+      var canvas = document.createElement("canvas");
+      canvas.width = w * scale; canvas.height = h * scale;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = $("bcBg").value;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(function (out) { downloadBlob(out, "qraft-barcode.png"); toast("PNG saved"); }, "image/png");
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast("Export failed"); };
+    img.src = url;
+  });
+
+  /* ---------- boot ---------- */
+  renderQR();
+  renderBarcode();
+  window.addEventListener("resize", function () {
+    var svg = $("qrStage").querySelector("svg");
+    if (svg) {
+      var box = Math.min(360, $("qrStage").clientWidth || 360);
+      svg.style.width = box + "px";
+    }
+  });
+})();
+</script>
+</body>
+</html>
